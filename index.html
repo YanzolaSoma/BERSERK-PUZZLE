@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BERSERK PUZZLE</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #333;
+            color: white;
+            flex-direction: column;
+        }
+
+        #menu, #game {
+            text-align: center;
+        }
+
+        button {
+            background-color: #444;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin-top: 20px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #555;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        canvas {
+            border: 2px solid #fff;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="menu">
+        <h1>BERSERK PUZZLE</h1>
+        <button onclick="startGame()">Iniciar Jogo</button>
+    </div>
+
+    <div id="game" class="hidden">
+        <canvas id="puzzleCanvas" width="600" height="600"></canvas>
+        <button onclick="resetGame()">Reiniciar</button>
+    </div>
+
+    <script>
+        const images = [
+            'https://i.pinimg.com/736x/77/33/53/7733535f1179dbd64c0750a06a6a1b13.jpg',
+            'https://images.alphacoders.com/131/thumb-350-1315631.webp',
+            'https://4kwallpapers.com/images/wallpapers/guts-5k-berserk-5120x2880-13631.jpg',
+            'https://i.pinimg.com/originals/cc/a9/bb/cca9bbab00fa1a880a11fefa99616458.jpg',
+            'https://external-preview.redd.it/fB6t-bBm7gI4U3y82fq3wAXGgqrLSCZO8oJ28Rx70KQ.jpg?width=640&crop=smart&auto=webp&s=94377846570ea095568787f9c4c49eddb8428323'
+        ];
+
+        let currentImageIndex = 0;
+        let pieces = [];
+        let canvas, ctx;
+
+        function startGame() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('game').classList.remove('hidden');
+            canvas = document.getElementById('puzzleCanvas');
+            ctx = canvas.getContext('2d');
+            loadImage(images[currentImageIndex]);
+        }
+
+        function loadImage(src) {
+            const img = new Image();
+            img.onload = () => {
+                createPuzzle(img);
+            };
+            img.src = src;
+        }
+
+        function createPuzzle(img) {
+            const rows = 4;
+            const cols = 4;
+            const pieceWidth = canvas.width / cols;
+            const pieceHeight = canvas.height / rows;
+            pieces = [];
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    pieces.push({
+                        x: x * pieceWidth,
+                        y: y * pieceHeight,
+                        width: pieceWidth,
+                        height: pieceHeight,
+                        imgX: x * (img.width / cols),
+                        imgY: y * (img.height / rows),
+                        imgWidth: img.width / cols,
+                        imgHeight: img.height / rows,
+                        currentX: x * pieceWidth,
+                        currentY: y * pieceHeight,
+                        isDragging: false
+                    });
+                }
+            }
+
+            drawPuzzle(img);
+            
+            canvas.addEventListener('mousedown', e => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                pieces.forEach(piece => {
+                    if (mouseX >= piece.currentX && mouseX <= piece.currentX + piece.width &&
+                        mouseY >= piece.currentY && mouseY <= piece.currentY + piece.height) {
+                        piece.isDragging = true;
+                    }
+                });
+            });
+
+            canvas.addEventListener('mousemove', e => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                pieces.forEach(piece => {
+                    if (piece.isDragging) {
+                        piece.currentX = mouseX - piece.width / 2;
+                        piece.currentY = mouseY - piece.height / 2;
+                        drawPuzzle(img);
+                    }
+                });
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                pieces.forEach(piece => piece.isDragging = false);
+            });
+        }
+
+        function drawPuzzle(img) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            pieces.forEach(piece => {
+                ctx.drawImage(
+                    img,
+                    piece.imgX, piece.imgY, piece.imgWidth, piece.imgHeight,
+                    piece.currentX, piece.currentY, piece.width, piece.height
+                );
+                ctx.strokeStyle = "#fff";
+                ctx.strokeRect(piece.currentX, piece.currentY, piece.width, piece.height);
+            });
+        }
+
+        function resetGame() {
+            pieces.forEach(piece => {
+                piece.currentX = piece.x;
+                piece.currentY = piece.y;
+            });
+            loadImage(images[currentImageIndex]);
+        }
+    </script>
+</body>
+</html>
